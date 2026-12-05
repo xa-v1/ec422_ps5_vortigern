@@ -58,7 +58,7 @@ lam_ridge <- grid[which.min(validation$rmse[validation$method == "Ridge"])]
 c(lasso = lam_lasso, ridge = lam_ridge)
 
 # The lasso chooses a lambda of 0.0126, and the ridge chooses a lambda of 0.2868. The validation RMSE
-# of both models is higher when lambda is very large or very small. With a very small labmbda there is
+# of both models is higher when lambda is very large or very small. With a very small lambda there is
 # not enough shrinkage and we are just overfitting on the training sample. With a very large lambda, 
 # the lasso is only keeping one predictor and shrinking the rest to 0, and the ridge is heavily 
 # shrinking every parameter, so in both cases we are not learning enough from our training data. 
@@ -80,8 +80,8 @@ nrow(kept)
 # The lasso keeps 19 of the 121 series. All the signs of these predictors make sense. USTPU and 
 # NDMANEMP directly measure the number of employees in different industries, so a negative association
 # makes sense. IPMAT and HOUSTW measure industrial production and new housing builds, which both 
-# require additional employment to grow, so negative makes sense here too. CUSR0000SAS being negative 
-# is more surprising because according to the philips curve, it should be negative. The positive 
+# require additional employment to grow, so negative makes sense here too. CUSR0000SAS being positive
+# is more surprising because according to the Phillips curve, it should be negative. The positive 
 # coefficient could be because as unemployment rises people become less likely to spend on services, 
 # decreasing demand which results in a discounted prices, but this is a guess. UNRATE itself is not 
 # among the 19 kept. 
@@ -122,7 +122,7 @@ forecast::dm.test(e_ar, e_lasso, h = 1, power = 2)
 
 ggplot(mapping = aes(x = fm_u$date[origins], y = n_kept)) + geom_line()
 
-# The number of predictors in every sample does not stay relatively flat. It starts of at 18, jumps
+# The number of predictors in every sample does not stay relatively flat. It starts off at 18, jumps
 # up to 24, down to 15, up to 19, then back to 15. It looks like the lassos choice of predictors is
 # pretty unstable. 
 
@@ -159,8 +159,8 @@ penalized_race <- function(target) {
          RMSE_lasso = sqrt(mean(e_lasso^2)))
 }
 
-penalized_race("UNRATE")    # should match your results in 2.4
-penalized_race("HOUST")
+kable(penalized_race("UNRATE"), digits = 3, caption = "Unemployment Horserace")    # should match your results in 2.4
+kable(penalized_race("HOUST"), digits = 3, caption = "Housing Starts Horserace")
 
 # The ridge performs considerably worse than the lasso for housing starts. Ridge does so much worse 
 # here because there is really only one predictor that needs to be emphasized, which is this months 
@@ -184,7 +184,7 @@ elec <- vic_elec |>
 ggplot(elec, aes(x = Temp, y = Peak)) +
   geom_point() +
   xlab("Daily Max Temp, Deg Celsius") + 
-  ylab("Peak Half-hourly Demand (GW") +
+  ylab("Peak Half-hourly Demand (GW)") +
   ggtitle("Peak Demand vs. Daily Max Temperature")
 
 # Peak demand and daily max temp show a roughly U shaped relationship. Peak demand is highest at the 
@@ -338,7 +338,7 @@ rec_fc_12 <- rec_race(12)
 saveRDS(rec_fc_3, "results/rec_fc_3.rds")
 saveRDS(rec_fc_12, "results/rec_fc_12.rds")
 
-# 4.3: Brier Scores and AUC
+# 4.3: Brier Scores and AUC ----
 score <- function(fc) {
   fc |>
     pivot_longer(bench:forest, names_to = "Model", values_to = "p") |>
@@ -355,16 +355,16 @@ kable(score(rec_fc_12), digits = 3, caption = "Brier Scores and AUC for 12M Fore
 # The term spread predictor worked best at the 12 month horizon and the 3 month change in unemployment 
 # worked best at the 3 month horizon. Neither beats the benchmark Brier score at both horizons. The 
 # best predictor changes with the horizon because they are measuring things at different time 
-# horizons. The 3 month change in umeployment is a more relevant current measure of the economy so it 
+# horizons. The 3 month change in unemployment is a more relevant current measure of the economy so it 
 # does better at predicting for a shorter scale but likely doesnt persist a year into the future. The 
-# term spread is a more forwardward looking measure, so it does better for predicting longer term 
+# term spread is a more forward looking measure, so it does better for predicting longer term 
 # changes. 
 
 # The random forest does worse than the logit models that use the correct predictor for their 
 # respective horizons. This is likely because trees perform better when they have many observations
 # to learn from, but the sample contains a small number of recessions. 
 
-# 4.4: Short Horizon 
+# 4.4: Short Horizon ----
 rec_fc_3 |>
   ggplot(aes(target)) +
   geom_area(aes(y = y), fill = "grey85") +
@@ -388,15 +388,15 @@ kable(rec_fc_3 |>
                   share_recession = mean(y)),
       digits = 3, caption = "Binned Forecasts and Actual Recessions")
 
-# Overall, the forecasts are not very well cabibrated. They are overconfident from 0-10% and past
+# Overall, the forecasts are not very well calibrated. They are overconfident from 0-10% and past
 # 40%. They are underconfident from 20-40%, and do pretty good from 10-20%. 
 
 rec_fc_3 |>
-  summarise(TPR = mean(logit_unemp[y == 1] > 0.15),
-            FPR = mean(logit_unemp[y == 0] > 0.15))
+  summarise(TPR = mean(logit_unemp[y == 1] > 0.25),
+            FPR = mean(logit_unemp[y == 0] > 0.25))
 
-# A TPR of 0.491 means that the model correctcly predicts a recession about 49% of the time, and a
-# FPR of 0.058 means that it incorrectly predicts a recession about. 6% of the time. If a missed 
+# A TPR of 0.491 means that the model correctly predicts a recession about 49% of the time, and a
+# FPR of 0.058 means that it incorrectly predicts a recession about 6% of the time. If a missed 
 # recession is much more costly, they should lower the threshold because this increases the TPR, 
 # meaning they will correctly predict more recessions. 
 
